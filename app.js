@@ -272,7 +272,7 @@ addEventListener('wheel', e => {   // Cmd or Ctrl + scroll, and trackpad pinch (
   else if (e.target.closest?.('#board') && items.length) { e.preventDefault(); const side = e.shiftKey && !e.deltaX; steer({ s: view.s, x: view.x - (side ? e.deltaY : e.deltaX) * unit, y: view.y - (side ? 0 : e.deltaY) * unit }); }
 }, { passive: false });
 addEventListener('keydown', e => {   // first in line, so it also works while typing in a label
-  if ($('manual').open || !(e.metaKey || e.ctrlKey) || e.altKey) return; const inn = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd', out = e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract', zero = e.key === '0' || e.code === 'Numpad0';
+  if ($('manual').open || $('film').open || !(e.metaKey || e.ctrlKey) || e.altKey) return; const inn = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd', out = e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract', zero = e.key === '0' || e.code === 'Numpad0';
   if (!inn && !out && !zero) return; e.preventDefault(); e.stopPropagation(); if (zero) refit(); else zoom(inn ? 1.2 : 1 / 1.2);
 }, true);
 function fitView() {
@@ -596,11 +596,19 @@ const manual = $('manual'), HOLD = MAC ? '⌘' : 'Ctrl', guide = [[
 ]];
 manual.querySelector('.cols').innerHTML = guide.map(col => '<div>' + col.map(([h, rows]) => `<h3>${h}</h3><dl>` + rows.map(([k, v]) => `<div><dt>${Array.isArray(k) ? k.map(q => `<kbd>${q}</kbd>`).join('') : k}</dt><dd>${v}</dd></div>`).join('') + '</dl>').join('') + '</div>').join('');
 const openManual = () => { if (live || drag) return; settle(); closeEdit(true); hideChips(); laserOff(); manual.showModal(); }; $('help').onclick = openManual; $('shut').onclick = () => manual.close(); manual.onclick = e => { if (e.target === manual) manual.close(); };
+// The demo plays over the board. YouTube is contacted only once someone asks for it, and closing stops it. claude.ai allows no players, so there it stays a link.
+const film = $('film'), demo = document.querySelector('.demo');
+demo.onclick = e => {
+  if (window.claude || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); laserOff();
+  const f = document.createElement('iframe'); f.src = `https://www.youtube-nocookie.com/embed/${demo.href.split('/').pop()}?autoplay=1&rel=0&playsinline=1`; f.title = 'SystemScribble demo'; f.allow = 'autoplay; encrypted-media; fullscreen; picture-in-picture'; f.allowFullscreen = true; f.referrerPolicy = 'strict-origin-when-cross-origin';
+  film.querySelector('.screen').replaceChildren(f); film.showModal();
+};
+film.onclose = () => film.querySelector('.screen').replaceChildren(); $('filmShut').onclick = () => film.close(); film.onclick = e => { if (e.target === film) film.close(); };
 const step = (from, to) => { if (!from.length) return; halt(); to.push(items); items = from.pop(); selected = null; marks = new Set(); hideChips(); render(); later(); };
 const undo = () => { if (pending.length) { pending.pop(); wet.lastChild?.remove(); if (pending.length) arm(); else { clearTimeout(timer); timer = 0; render(); } } else step(past, future); };
 $('undo').onclick = undo; $('redo').onclick = () => step(future, past); $('clear').onclick = () => { settle(); hideChips(); selected = null; marks = new Set(); if (items.length) commit([]); };
 addEventListener('keydown', e => {
-  if (drag?.start) { if (e.key === 'Escape') { endBox(drag, false); drag = null; } return; } if (live || e.target === edit) return; if (manual.open) { if (e.key === '?') manual.close(); return; } if (e.key === '?') { e.preventDefault(); return openManual(); } const k = e.key.toLowerCase();
+  if (drag?.start) { if (e.key === 'Escape') { endBox(drag, false); drag = null; } return; } if (live || e.target === edit) return; if (film.open) return; if (manual.open) { if (e.key === '?') manual.close(); return; } if (e.key === '?') { e.preventDefault(); return openManual(); } const k = e.key.toLowerCase();
   if (e.metaKey || e.ctrlKey) { if (k === 'z') { e.preventDefault(); e.shiftKey ? step(future, past) : undo(); } else if (k === 'y') { e.preventDefault(); step(future, past); } return; }
   if (e.altKey) return; if (k in KEY_PEN) usePen(KEY_PEN[k]); else if (k === 'e') setTool('erase'); else if (k === 'd') { if (!e.repeat) flip(); }
   else if ((k === 'delete' || k === 'backspace') && marks.size) { e.preventDefault(); eraseMarks(); }

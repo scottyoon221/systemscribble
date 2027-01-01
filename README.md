@@ -2,6 +2,8 @@
 
 Explain software systems in seconds.
 
+**[Try it](https://systemscribble.com)** · **[Watch the 90-second demo](https://youtu.be/HUvH4oMQQXQ)**
+
 Draw a rough box, database, queue or arrow with your mouse, and it cleans itself up while you keep talking. Your handwriting stays exactly as you wrote it.
 
 - **Draw** to start. Shapes straighten and arrows connect.
@@ -33,6 +35,14 @@ Then go to http://localhost:8437.
 | `train/` | Scripts that train and test the recognizer |
 | `video/` | Scripts that record the demo video |
 | `fonts/` | Figtree, under the SIL Open Font License (`fonts/OFL.txt`) |
+
+## License
+
+Copyright (C) 2027 SystemScribble
+
+The code is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, change and share it. If you run a modified version as a website, you must offer its users your source code under the same license.
+
+The Figtree font files have their own license, in `fonts/OFL.txt`. The code license doesn't cover the SystemScribble name or logo.
 
 ## Contact
 
