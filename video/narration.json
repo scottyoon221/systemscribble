@@ -1,0 +1,22 @@
+{
+  "intro": "You're explaining a system to another engineer, and you need a diagram right now.",
+  "pain": "Many diagram tools make you stop and work the tool. Pick a shape. Switch to select mode. Open a toolbar. Fix the font size.",
+  "skip": "SystemScribble skips all of that. You just draw.",
+  "box": "Draw a rough box, and it straightens itself.",
+  "name": "Double-click to type. The text sizes itself.",
+  "server": "Now the server.",
+  "arrow": "Draw an arrow, and it connects the two.",
+  "label": "Label it the same way.",
+  "reply": "Pick a color, and draw the response.",
+  "suggest": "Smart suggestions pop up as you draw. One click, and it's dashed.",
+  "database": "Sketch a database. It tidies up, and the board zooms to fit.",
+  "connect": "Connect it to the server.",
+  "move": "Want to move something? Click it and drag. There's no select mode to switch to, and the arrow follows.",
+  "laser": "And when you want to point, just circle your mouse.",
+  "benefit": "That took about thirty seconds. The busywork is automatic, so you never have to stop talking.",
+  "grid": "Need to show some data? Draw a box, and pick Grid.",
+  "grow": "Need another row? One click.",
+  "fill": "Now just type, and press Tab. Every press jumps to the next cell, so your hands never leave the keyboard.",
+  "filled": "Twelve cells, in under ten seconds.",
+  "outro": "Next time you're talking through a design, open SystemScribble, and just draw."
+}

@@ -1,0 +1,16 @@
+// Test helper for the browser console: draws wobbly symbols on the live board through pointer events.
+import { T } from './templates.js';
+const B = document.getElementById('board'), W = document.getElementById('world'), $ = i => document.getElementById(i); let sd = 5; const R = () => (sd = (sd * 16807) % 2147483647) / 2147483647, J = a => (R() - .5) * 2 * a;
+export const wait = ms => new Promise(r => setTimeout(r, ms));
+const scr = ([x, y]) => { const m = W.getScreenCTM(); return [m.a * x + m.e, m.d * y + m.f]; };
+const ev = (t, p) => { const [x, y] = scr(p); (t === 'pointerdown' && (document.elementFromPoint(x, y)?.closest('#board') ? document.elementFromPoint(x, y) : B) || B).dispatchEvent(new PointerEvent(t, { clientX: x, clientY: y, pointerId: 1, button: 0, buttons: 1, bubbles: true })); };
+export const stroke = p => { ev('pointerdown', p[0]); for (const q of p) ev('pointermove', q); ev('pointerup', p.at(-1)); };
+const dense = (p, curve) => { const o = []; for (let i = 0; i < p.length - 1; i++) { const a = p[i - 1] || p[i], b = p[i], c = p[i + 1], d = p[i + 2] || c; for (let t = 0; t < 1; t += .08) o.push([0, 1].map(k => curve ? .5 * (2 * b[k] + (c[k] - a[k]) * t + (2 * a[k] - 5 * b[k] + 4 * c[k] - d[k]) * t * t + (3 * b[k] - a[k] - 3 * c[k] + d[k]) * t ** 3) : b[k] + (c[k] - b[k]) * t)); } o.push(p.at(-1)); return o; };
+export const lineTo = (...p) => stroke(dense(p.map(q => [q[0] + J(2), q[1] + J(2)])).map(q => [q[0] + J(.7), q[1] + J(.7)]));
+export function put(c, x, y, w, h, v = 0) { const all = T[c][v].map(s => s.replace('~', '').split(' ').map(q => q.split(',').map(Number))), f = all.flat(), x0 = Math.min(...f.map(p => p[0])), x1 = Math.max(...f.map(p => p[0])), y1 = Math.max(...f.map(p => p[1])); all.forEach((p, i) => { let last, lq; const q = p.map(b => { if (last && b[0] === last[0] && b[1] === last[1]) return lq; last = b; return lq = [x + (b[0] - x0) / Math.max(x1 - x0, 1) * w + J(Math.min(w, h) * .025), y + b[1] / y1 * h + J(Math.min(w, h) * .025)]; }); stroke(dense(q, T[c][v][i][0] === '~')); }); }
+export const arrow = (a, b, c, d) => { const g = Math.atan2(d - b, c - a); lineTo([a, b], [c, d]); lineTo([c - 18 * Math.cos(g + .5), d - 18 * Math.sin(g + .5)], [c, d], [c - 18 * Math.cos(g - .5), d - 18 * Math.sin(g - .5)]); };
+export const word = (s, x, y, h) => { for (const ch of s) { if (ch === ' ') { x += h * .75; continue; } const c = ch === '0' ? 'O' : ch, w = h * ({ I: .4, 1: .35, L: .5, M: .85, W: .95, O: .75 }[ch] || .62); put(c, x, y, w, h); x += w + h * .2; } };
+export const see = () => [...document.querySelectorAll('.obj')].map(g => g.querySelector('text') ? '"' + [...g.querySelectorAll('tspan')].map(t => t.textContent).join('/') + '"@' + Math.round(g.querySelector('text').getAttribute('font-size')) : g.lastChild.getAttribute('d').length + 'p').join(' ') + ' [' + $('live').textContent + '] ' + $('fit').textContent;
+// every handwritten path on the board, to compare with what was drawn
+export const paths = () => [...document.querySelectorAll('.obj')].filter(g => !g.querySelector('text')).map(g => g.querySelector('path:not(.tint):not(.hit)').getAttribute('d'));
+export const chips = () => $('chips').hidden ? 'hidden' : [...$('chips').querySelectorAll('button')].map(b => b.textContent).join('|');

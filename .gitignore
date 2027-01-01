@@ -1,0 +1,6 @@
+.DS_Store
+.claude/
+node_modules/
+*.mp4
+*.mp4.sb-*
+logo-preview.html
