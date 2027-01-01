@@ -272,7 +272,7 @@ addEventListener('wheel', e => {   // Cmd or Ctrl + scroll, and trackpad pinch (
   else if (e.target.closest?.('#board') && items.length) { e.preventDefault(); const side = e.shiftKey && !e.deltaX; steer({ s: view.s, x: view.x - (side ? e.deltaY : e.deltaX) * unit, y: view.y - (side ? 0 : e.deltaY) * unit }); }
 }, { passive: false });
 addEventListener('keydown', e => {   // first in line, so it also works while typing in a label
-  if ($('manual').open || $('film').open || !(e.metaKey || e.ctrlKey) || e.altKey) return; const inn = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd', out = e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract', zero = e.key === '0' || e.code === 'Numpad0';
+  if ($('manual').open || $('film').open || $('tips').open || !(e.metaKey || e.ctrlKey) || e.altKey) return; const inn = e.key === '+' || e.key === '=' || e.code === 'NumpadAdd', out = e.key === '-' || e.key === '_' || e.code === 'NumpadSubtract', zero = e.key === '0' || e.code === 'Numpad0';
   if (!inn && !out && !zero) return; e.preventDefault(); e.stopPropagation(); if (zero) refit(); else zoom(inn ? 1.2 : 1 / 1.2);
 }, true);
 function fitView() {
@@ -608,7 +608,7 @@ const step = (from, to) => { if (!from.length) return; halt(); to.push(items); i
 const undo = () => { if (pending.length) { pending.pop(); wet.lastChild?.remove(); if (pending.length) arm(); else { clearTimeout(timer); timer = 0; render(); } } else step(past, future); };
 $('undo').onclick = undo; $('redo').onclick = () => step(future, past); $('clear').onclick = () => { settle(); hideChips(); selected = null; marks = new Set(); if (items.length) commit([]); };
 addEventListener('keydown', e => {
-  if (drag?.start) { if (e.key === 'Escape') { endBox(drag, false); drag = null; } return; } if (live || e.target === edit) return; if (film.open) return; if (manual.open) { if (e.key === '?') manual.close(); return; } if (e.key === '?') { e.preventDefault(); return openManual(); } const k = e.key.toLowerCase();
+  if (drag?.start) { if (e.key === 'Escape') { endBox(drag, false); drag = null; } return; } if (live || e.target === edit) return; if (film.open || tips.open) return; if (manual.open) { if (e.key === '?') manual.close(); return; } if (e.key === '?') { e.preventDefault(); return openManual(); } const k = e.key.toLowerCase();
   if (e.metaKey || e.ctrlKey) { if (k === 'z') { e.preventDefault(); e.shiftKey ? step(future, past) : undo(); } else if (k === 'y') { e.preventDefault(); step(future, past); } return; }
   if (e.altKey) return; if (k in KEY_PEN) usePen(KEY_PEN[k]); else if (k === 'e') setTool('erase'); else if (k === 'd') { if (!e.repeat) flip(); }
   else if ((k === 'delete' || k === 'backspace') && marks.size) { e.preventDefault(); eraseMarks(); }
@@ -625,11 +625,23 @@ function picture() {
     const [dx, dy, k] = l.tf; g.setTransform(s * k, 0, 0, s * k, (dx - x0) * s, (dy - y0) * s); if (l.tint) { g.globalAlpha = 0.14; g.fill(new Path2D(l.tint)); g.globalAlpha = 1; } g.lineWidth = sw / k; g.setLineDash(l.dash ? [sw * 2.4, sw * 2.2] : []); g.stroke(new Path2D(l.d)); g.setLineDash([]); if (l.heads) g.stroke(new Path2D(l.heads));
   } return new Promise(r => c.toBlob(r, 'image/png'));
 }
+// The tip jar. The note after saving waits for a third save, shows at most every three weeks, and never again once someone has gone to tip.
+const tips = $('tips'), thanks = $('thanks'), TIP_REST = 21 * 864e5;
+const openTips = () => { if (live || drag) return; settle(); closeEdit(true); hideChips(); laserOff(); thanks.hidden = true; tips.showModal(); };
+$('tip').onclick = $('thanksTip').onclick = openTips; $('tipShut').onclick = () => tips.close(); tips.onclick = e => { if (e.target === tips) tips.close(); };
+const tipLog = add => { try { const t = { saves: 0, last: 0, done: false, ...JSON.parse(localStorage.getItem('tip-note')), ...add }; localStorage.setItem('tip-note', JSON.stringify(t)); return t; } catch { return null; } };
+for (const a of document.querySelectorAll('a[href*="/sponsors/"]')) a.addEventListener('click', () => { tipLog({ done: true }); tips.close(); });
+let thankT; const fadeThanks = () => { thanks.classList.add('bye'); thankT = setTimeout(() => { thanks.hidden = true; }, 800); };
+const thank = () => {
+  const t = tipLog(); if (!t) return; tipLog({ saves: t.saves + 1 }); if (t.done || t.saves < 2 || Date.now() - t.last < TIP_REST) return;
+  tipLog({ last: Date.now() }); clearTimeout(thankT); thanks.hidden = false; thanks.classList.remove('bye'); thankT = setTimeout(fadeThanks, 8000);
+};
+thanks.onpointerenter = () => { clearTimeout(thankT); thanks.classList.remove('bye'); }; thanks.onpointerleave = () => { thankT = setTimeout(fadeThanks, 3000); }; $('thanksShut').onclick = () => { clearTimeout(thankT); thanks.hidden = true; };
 // claude.ai blocks normal downloads, so there the picture goes through its own; anywhere else the browser saves it.
 (async () => {
   const use = window.claude?.use, dl = use ? await Promise.resolve(use.call(window.claude, 'downloads')).catch(() => null) : null; if (use && !dl) return;
   const keep = (name, blob) => { const a = document.createElement('a'), url = URL.createObjectURL(blob); a.href = url; a.download = name; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 10000); };
-  $('save').hidden = false; $('save').onclick = async () => { settle(); closeEdit(true); const name = 'systemscribble.png'; try { const data = await picture(); if (dl) await dl.save({ filename: name, data }); else keep(name, data); } catch {} };
+  $('save').hidden = false; $('save').onclick = async () => { settle(); closeEdit(true); const name = 'systemscribble.png'; try { const data = await picture(); if (dl) await dl.save({ filename: name, data }); else keep(name, data); thank(); } catch {} };
 })();
 let theme = null; try { theme = localStorage.getItem('board-theme'); } catch {} document.documentElement.dataset.board = theme === 'dark' ? 'dark' : 'light';
 look(view); paint(); render();
