@@ -617,13 +617,17 @@ addEventListener('keydown', e => {
 const watch = new ResizeObserver(() => { placeChips(); later(200); }); watch.observe(board);
 
 // ---------- save as PNG ----------
+// The site's name goes in the bottom margin, clear of the drawing, and grows with it so it stays readable.
+const SITE = 'systemscribble.com';
 function picture() {
-  const bs = items.map(boxOf), x0 = Math.min(...bs.map(f => f.x)) - 40, y0 = Math.min(...bs.map(f => f.y)) - 40, w = Math.max(...bs.map(f => f.x1)) + 40 - x0, h = Math.max(...bs.map(f => f.y1)) + 40 - y0, s = Math.min(2, 6000 / Math.max(w, h)), css = getComputedStyle(document.documentElement);
+  const bs = items.map(boxOf), x0 = Math.min(...bs.map(f => f.x)) - 40, y0 = Math.min(...bs.map(f => f.y)) - 40, w = Math.max(...bs.map(f => f.x1)) + 40 - x0, fs = Math.min(Math.max(14, w * .015), (w - 24) / 10), h = Math.max(...bs.map(f => f.y1)) + 40 - y0 + Math.max(0, fs - 14) * 1.6, s = Math.min(2, 6000 / Math.max(w, h)), css = getComputedStyle(document.documentElement);
   const c = document.createElement('canvas'), g = c.getContext('2d'), ink = i => css.getPropertyValue(i ? '--c' + i : '--ink').trim(), sw = 4 / Math.sqrt(view.s); c.width = w * s; c.height = h * s; g.fillStyle = css.getPropertyValue('--board').trim(); g.fillRect(0, 0, c.width, c.height); g.lineCap = g.lineJoin = 'round';
   for (const o of items) {
     const l = looks(o); g.fillStyle = g.strokeStyle = ink(o.color); if (l.text) { g.setTransform(s, 0, 0, s, -x0 * s, -y0 * s); g.textAlign = 'center'; g.font = `600 ${l.text.size}px Figtree, system-ui, sans-serif`; l.text.lines.forEach((t, i) => g.fillText(t, l.text.cx, l.text.base[i])); continue; }
     const [dx, dy, k] = l.tf; g.setTransform(s * k, 0, 0, s * k, (dx - x0) * s, (dy - y0) * s); if (l.tint) { g.globalAlpha = 0.14; g.fill(new Path2D(l.tint)); g.globalAlpha = 1; } g.lineWidth = sw / k; g.setLineDash(l.dash ? [sw * 2.4, sw * 2.2] : []); g.stroke(new Path2D(l.d)); g.setLineDash([]); if (l.heads) g.stroke(new Path2D(l.heads));
-  } return new Promise(r => c.toBlob(r, 'image/png'));
+  }
+  g.setTransform(s, 0, 0, s, 0, 0); g.globalAlpha = .55; g.fillStyle = ink(0); g.textAlign = 'right'; g.font = `600 ${fs}px Figtree, system-ui, sans-serif`; g.fillText(SITE, w - Math.max(14, fs * .6), h - Math.max(13, fs * .6)); g.globalAlpha = 1;
+  return new Promise(r => c.toBlob(r, 'image/png'));
 }
 // The tip jar. The note after saving waits for a third save, shows at most every three weeks, and never again once someone has gone to tip.
 const tips = $('tips'), thanks = $('thanks'), TIP_REST = 21 * 864e5;
