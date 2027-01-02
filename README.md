@@ -14,6 +14,8 @@ Draw a rough box, database, queue or arrow with your mouse, and it cleans itself
 
 The board starts blank every time. Nothing you draw leaves your browser.
 
+Created by [Scott Yoon](https://github.com/scottyoon221).
+
 ## Run it
 
 There is nothing to install or build. Serve the folder and open it:
@@ -38,7 +40,7 @@ Then go to http://localhost:8437.
 
 ## License
 
-Copyright (C) 2027 SystemScribble
+Copyright (C) 2027 Scott Yoon
 
 The code is free software under the [GNU Affero General Public License v3.0](LICENSE) (AGPL-3.0-only). You can use, change and share it. If you run a modified version as a website, you must offer its users your source code under the same license.
 

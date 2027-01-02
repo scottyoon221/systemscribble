@@ -630,7 +630,18 @@ const tips = $('tips'), thanks = $('thanks'), TIP_REST = 21 * 864e5;
 const openTips = () => { if (live || drag) return; settle(); closeEdit(true); hideChips(); laserOff(); thanks.hidden = true; tips.showModal(); };
 $('tip').onclick = $('thanksTip').onclick = openTips; $('tipShut').onclick = () => tips.close(); tips.onclick = e => { if (e.target === tips) tips.close(); };
 const tipLog = add => { try { const t = { saves: 0, last: 0, done: false, ...JSON.parse(localStorage.getItem('tip-note')), ...add }; localStorage.setItem('tip-note', JSON.stringify(t)); return t; } catch { return null; } };
-for (const a of document.querySelectorAll('a[href*="/sponsors/"]')) a.addEventListener('click', () => { tipLog({ done: true }); tips.close(); });
+// GitHub refuses to be embedded, so it opens in a small window over the board. If that is blocked, or on a phone, the link opens a tab as usual.
+let payWin = null; const openPay = url => {
+  if (payWin && !payWin.closed) { payWin.focus(); return true; }
+  const w = Math.min(560, screen.availWidth), h = Math.min(780, screen.availHeight - 40), x = Math.round(screenX + (outerWidth - w) / 2), y = Math.round(screenY + Math.max(0, (outerHeight - h) / 2));
+  try { payWin = window.open(url, 'tip-window', `popup,width=${w},height=${h},left=${x},top=${y}`); if (payWin) payWin.opener = null; } catch { /* the window is open; only the link back to the board could not be cut */ }
+  return !!payWin;
+};
+for (const a of document.querySelectorAll('a[href*="/sponsors/"]')) a.addEventListener('click', e => {
+  tipLog({ done: true }); tips.close();
+  if (e.metaKey || e.ctrlKey || e.shiftKey || innerWidth < 700 || matchMedia('(pointer: coarse)').matches) return;
+  if (openPay(a.href)) e.preventDefault();
+});
 let thankT; const fadeThanks = () => { thanks.classList.add('bye'); thankT = setTimeout(() => { thanks.hidden = true; }, 800); };
 const thank = () => {
   const t = tipLog(); if (!t) return; tipLog({ saves: t.saves + 1 }); if (t.done || t.saves < 2 || Date.now() - t.last < TIP_REST) return;
