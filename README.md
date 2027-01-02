@@ -12,7 +12,7 @@ Draw a rough box, database, queue or arrow with your mouse, and it cleans itself
 - **Press Tab** to fill a grid or table from the keyboard.
 - **Circle the mouse** to point at something.
 
-The board starts blank every time. Nothing you draw leaves your browser.
+The board starts blank every time, and **Reopen last drawing** brings back what you drew before. It is kept only in your browser, never sent anywhere, and **Clear** removes it.
 
 Created by [Scott Yoon](https://github.com/scottyoon221).
 

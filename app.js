@@ -5,7 +5,7 @@ const el = (tag, at, parent) => { const e = document.createElementNS(NS, tag); f
 const COLORS = ['Black', 'Red', 'Blue', 'Green', 'Orange'], KEYS = ['B', 'R', 'U', 'G', 'O'], KEY_PEN = { b: 0, k: 0, w: 0, r: 1, u: 2, g: 3, o: 4 }, WAIT = 700, WAIT_MAX = 1500, JOIN_MS = 9000, TIDY = 700, CAP = 0.7;
 const BULB = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 16.5c0-2-2.8-3.2-2.8-7a6.3 6.3 0 0 1 12.6 0c0 3.8-2.8 5-2.8 7z" fill="currentColor" fill-opacity=".3"/><path d="M9 20h6M10.5 22.5h3"/></svg>';
 
-// No drawing is ever stored, so each launch opens a blank board.
+// Each launch opens a blank board. The last drawing waits in this browser only, one click away.
 let items = [], nextId = 1, past = [], future = [], tool = 'draw', color = 0, selected = null, chipFor = null;
 let pending = [], live = null, timer = 0, tidyTimer = 0, lastUp = 0, drag = null, wiped = false, autoFit = true, view = { s: 1, x: 0, y: 0 }, glide = 0;
 // item: {id, color, ink, at, dx, dy, k, kind:'shape'|'ink'|'text', ...}
@@ -283,6 +283,25 @@ function fitView() {
 // After a pause: labels take their final size, then the view refits. Never while the pen is down.
 function tidy() { if (live || pending.length || drag || !edit.hidden) return later(); if (items.some(o => o.kind === 'text' && !o.raw && !o.auto)) { items = items.map(o => o.kind === 'text' && !o.raw && !o.auto ? { ...o, auto: true } : o); render(); } fitView(); placeChips(); }
 
+// ---------- the last drawing ----------
+// Kept in this browser as it changes, and never sent anywhere. Clearing the board forgets it, except that a
+// drawing nobody has reopened yet survives a stray stroke that is then undone or cleared.
+const KEEP = 'last-drawing', lastKept = () => { try { const t = JSON.parse(localStorage.getItem(KEEP)); return t?.v === 1 && Array.isArray(t.items) && t.items.length ? t.items : null; } catch { return null; } };
+let old = lastKept(), kept = items, keepTimer = 0, fresh = false;   // fresh: they chose Start drawing, so stop offering the old one
+function keepNow() {
+  clearTimeout(keepTimer); keepTimer = 0; if (kept === items) return; kept = items; const list = items.length ? items : old;
+  try { if (list) localStorage.setItem(KEEP, JSON.stringify({ v: 1, items: list }, (_, v) => typeof v === 'number' ? Math.round(v * 1e4) / 1e4 : v)); else localStorage.removeItem(KEEP); } catch { /* storage is off or full: drawing still works */ }
+}
+const keepSoon = () => { if (kept !== items) keepTimer ||= setTimeout(keepNow, 400); };
+function reopen() {
+  if (!old || items.length || pending.length || live) return; const was = old; old = null; past = []; future = [];
+  try { items = was.map(o => ({ ...o, at: -1e9 })); nextId = Math.max(...items.map(o => o.id)) + 1; items.forEach(boxOf); render(); later(0); }   // long ago, so new strokes never join old ones
+  catch { items = []; cache = null; render(); }   // damaged: forget it and start blank
+}
+$('reopen').onclick = reopen;
+addEventListener('pagehide', () => { settle(); closeEdit(true); keepNow(); }); document.addEventListener('visibilitychange', () => { if (document.hidden) keepNow(); });
+addEventListener('storage', e => { if (e.key === KEEP && !items.length) { old = lastKept(); render(); } });   // drawn in another tab
+
 // ---------- drawing the board ----------
 function looks(o) {   // what to paint, shared by the screen and the saved picture
   if (o.kind === 'text') return o.raw ? { d: asDrawn(o.ink), tf: [o.dx, o.dy, o.k] } : { text: setText(o) }; if (isWire(o)) { const r = route(o); return { d: r.d, heads: r.heads, dash: o.dash, tf: [0, 0, 1] }; } const named = () => typing === o.id || [...plan().slot.values()].some(s => s.box === o.id); return { d: o.bare && !named() ? o.bare : o.d, tint: o.tint, tf: [o.dx, o.dy, o.k] };   // an icon is centred until a label needs room
@@ -294,7 +313,7 @@ function render() {
     g.setAttribute('transform', `translate(${l.tf[0]} ${l.tf[1]}) scale(${l.tf[2]})`); if (l.tint) el('path', { d: l.tint, class: 'tint', style: `fill:${c};pointer-events:none` }, g);
     el('path', { d: l.d, class: 'hit', ...ns }, g); el('path', { d: l.d, ...ns, style: `stroke:${c};pointer-events:none` + (l.dash ? ';stroke-dasharray:calc(var(--sw)*2.4) calc(var(--sw)*2.2)' : '') }, g); if (l.heads) el('path', { d: l.heads, ...ns, style: `stroke:${c};pointer-events:none` }, g);
   }
-  showBin(); drawOver(); if (items.length) wiped = true; $('hint').hidden = !!(wiped || pending.length || live);
+  showBin(); drawOver(); keepSoon(); if (items.length) { wiped = true; $('hint').classList.add('started'); } const offer = old && !fresh; $('reopen').hidden = !offer; $('hint').hidden = !!(items.length || pending.length || live || (wiped && !offer));
   $('undo').disabled = !past.length && !pending.length; $('redo').disabled = !future.length; $('clear').disabled = !items.length; $('save').disabled = !items.length;
 }
 const flash = id => objs.querySelector(`[data-id="${id}"]`)?.classList.add('new');
@@ -597,7 +616,7 @@ const manual = $('manual'), HOLD = MAC ? '⌘' : 'Ctrl', guide = [[
 manual.querySelector('.cols').innerHTML = guide.map(col => '<div>' + col.map(([h, rows]) => `<h3>${h}</h3><dl>` + rows.map(([k, v]) => `<div><dt>${Array.isArray(k) ? k.map(q => `<kbd>${q}</kbd>`).join('') : k}</dt><dd>${v}</dd></div>`).join('') + '</dl>').join('') + '</div>').join('');
 const openManual = () => { if (live || drag) return; settle(); closeEdit(true); hideChips(); laserOff(); manual.showModal(); }; $('help').onclick = openManual; $('shut').onclick = () => manual.close(); manual.onclick = e => { if (e.target === manual) manual.close(); };
 // The demo plays over the board. YouTube is contacted only once someone asks for it, and closing stops it. claude.ai allows no players, so there it stays a link.
-$('start').onclick = () => $('hint').classList.add('started');
+$('start').onclick = () => { fresh = true; $('hint').classList.add('started'); render(); };
 const film = $('film'), demo = document.querySelector('.demo');
 demo.onclick = e => {
   if (window.claude || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); laserOff();
