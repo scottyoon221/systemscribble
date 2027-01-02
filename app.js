@@ -597,6 +597,7 @@ const manual = $('manual'), HOLD = MAC ? '⌘' : 'Ctrl', guide = [[
 manual.querySelector('.cols').innerHTML = guide.map(col => '<div>' + col.map(([h, rows]) => `<h3>${h}</h3><dl>` + rows.map(([k, v]) => `<div><dt>${Array.isArray(k) ? k.map(q => `<kbd>${q}</kbd>`).join('') : k}</dt><dd>${v}</dd></div>`).join('') + '</dl>').join('') + '</div>').join('');
 const openManual = () => { if (live || drag) return; settle(); closeEdit(true); hideChips(); laserOff(); manual.showModal(); }; $('help').onclick = openManual; $('shut').onclick = () => manual.close(); manual.onclick = e => { if (e.target === manual) manual.close(); };
 // The demo plays over the board. YouTube is contacted only once someone asks for it, and closing stops it. claude.ai allows no players, so there it stays a link.
+$('start').onclick = () => $('hint').classList.add('started');
 const film = $('film'), demo = document.querySelector('.demo');
 demo.onclick = e => {
   if (window.claude || e.metaKey || e.ctrlKey || e.shiftKey) return; e.preventDefault(); laserOff();
